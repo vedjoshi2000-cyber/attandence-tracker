@@ -1,0 +1,18 @@
+# Gradle & Android build artifacts
+.gradle/
+build/
+app/build/
+captures/
+.navigation/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.iml
+.idea/
+.cxx/
+
+# Synced automatically from ../web by Gradle syncWebAssets
+app/src/main/assets/www/

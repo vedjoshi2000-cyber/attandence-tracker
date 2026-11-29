@@ -1,0 +1,10 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Built APK outputs at root
+*.apk
+*.aab

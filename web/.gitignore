@@ -1,0 +1,11 @@
+# Dependencies & runtime artifacts
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Local runtime state & backups
+attendance_data.json
+*.json.tmp
+_test_attendance_data.json

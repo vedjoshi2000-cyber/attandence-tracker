@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#18181b" />
+  <title>Presence — Minimal Attendance Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-dot"></span>
+        </div>
+        <div>
+          <div class="brand-row">
+            <h1 class="brand-title">Presence</h1>
+            <span id="liveClassBadge" class="live-badge hidden"></span>
+          </div>
+          <p class="brand-sub" id="todayLabel">Loading date...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" id="scheduleBtn" title="Upload Timetable & Post-Class Alerts">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>Timetable</span>
+        </button>
+
+        <button class="btn btn-ghost btn-sm" id="geminiBridgeBtn" title="Connect with Jio Gemini Pro">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"/>
+          </svg>
+          <span>Gemini Pro Sync</span>
+        </button>
+
+        <button class="btn btn-ghost btn-sm" id="settingsBtn" title="Aim, Alerts & Backup">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span class="hide-xs">Settings</span>
+        </button>
+
+        <button class="btn btn-icon btn-ghost" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 75% / Threshold Alert Banner -->
+    <section id="alertBanner" class="alert-banner hidden" aria-live="polite"></section>
+
+    <!-- Post-Class Exact-Time Check-In Prompts -->
+    <section id="checkinQueue" class="checkin-queue hidden" aria-live="polite" aria-label="Post-class attendance check-in"></section>
+
+    <!-- Natural Language / AI Command Bar -->
+    <section class="command-card" aria-label="Quick AI Attendance Assistant">
+      <form id="commandForm" class="command-form">
+        <div class="command-icon" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+          </svg>
+        </div>
+        <input
+          id="commandInput"
+          type="text"
+          class="command-input"
+          placeholder='Try: "Present in DBMS and OS, absent in Maths" or "Attended all today"'
+          autocomplete="off"
+        />
+        <span class="mode-pill" id="aiModeBadge" title="Works offline with smart parsing, or via Gemini API when configured">Smart Offline</span>
+        <button type="button" class="btn btn-icon btn-ghost" id="voiceBtn" title="Speak attendance command" aria-label="Voice input">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+        </button>
+        <button type="submit" class="btn btn-primary btn-sm" id="commandSubmitBtn">Apply</button>
+      </form>
+
+      <div class="command-footer">
+        <div class="quick-chips">
+          <button type="button" class="chip" data-cmd="Attended all today">Attended all today</button>
+          <button type="button" class="chip" data-cmd="Status check">Status check</button>
+          <button type="button" class="chip" data-cmd="What can I skip?">What can I skip?</button>
+        </div>
+        <div id="commandFeedback" class="command-feedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Summary Metrics -->
+    <section class="summary-grid" aria-label="Attendance Overview">
+      <article class="summary-card overall-card">
+        <div class="ring-wrap">
+          <svg class="progress-ring" viewBox="0 0 88 88" aria-hidden="true">
+            <circle class="ring-track" cx="44" cy="44" r="36" />
+            <circle class="ring-fill" id="overallRing" cx="44" cy="44" r="36" />
+          </svg>
+          <div class="ring-center">
+            <span class="ring-value tabular" id="overallPct">0%</span>
+          </div>
+        </div>
+        <div class="summary-meta">
+          <span class="eyebrow">Overall Attendance</span>
+          <div class="summary-headline" id="overallCounts">0 / 0 classes</div>
+          <p class="summary-note" id="overallAdvice">Add subjects to begin tracking.</p>
+        </div>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-top">
+          <span class="eyebrow">Target &amp; Safety</span>
+          <div class="aim-presets" role="group" aria-label="Quick aim presets">
+            <button type="button" class="aim-preset" data-aim="75">75%</button>
+            <button type="button" class="aim-preset" data-aim="80">80%</button>
+            <button type="button" class="aim-preset" data-aim="85">85%</button>
+            <button class="text-link" id="quickAimEditBtn" type="button">Custom</button>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-big tabular" id="globalAimDisplay">75%</span>
+          <span class="status-pill safe" id="overallStatusPill">On Track</span>
+        </div>
+        <p class="summary-note" id="healthSummary">0 safe · 0 at risk (≤ 75% alerts active)</p>
+      </article>
+
+      <article class="summary-card">
+        <div class="summary-top">
+          <span class="eyebrow" id="todayCardTitle">Today's Schedule</span>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <button class="text-link" id="openScheduleLink" type="button">Timetable</button>
+            <button class="text-link" id="markAllTodayBtn" type="button">Mark all present</button>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-big tabular" id="todayScheduledCount">0</span>
+          <span class="metric-sub" id="todayMarkedSummary">classes scheduled</span>
+        </div>
+        <div class="week-strip" id="weekStrip" aria-label="This week's check-in consistency"></div>
+        <p class="summary-note" id="todayStreakNote">Regular daily check-ins keep your margin safe.</p>
+      </article>
+    </section>
+
+    <!-- Subjects Toolbar -->
+    <section class="section-header">
+      <div class="tabs" role="tablist" aria-label="Subject filter">
+        <button class="tab active" data-filter="all" role="tab" aria-selected="true">All Subjects <span class="tab-count" id="countAll">0</span></button>
+        <button class="tab" data-filter="today" role="tab" aria-selected="false">Today <span class="tab-count" id="countToday">0</span></button>
+        <button class="tab" data-filter="risk" role="tab" aria-selected="false">Below Aim <span class="tab-count" id="countRisk">0</span></button>
+      </div>
+
+      <div class="section-actions">
+        <div class="search-wrap">
+          <svg class="icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="search" id="subjectSearchInput" class="search-input" placeholder="Search subjects..." aria-label="Search subjects" />
+        </div>
+        <button class="btn btn-ghost btn-sm" id="historyToggleBtn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span>History</span>
+        </button>
+        <button class="btn btn-primary btn-sm" id="addSubjectBtn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Add Subject</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Subjects Grid -->
+    <main id="subjectsGrid" class="subjects-grid" aria-live="polite"></main>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="empty-state hidden">
+      <div class="empty-card">
+        <div class="empty-badge">Start tracking</div>
+        <h2>No subjects yet</h2>
+        <p>Add your subjects with an optional starting count, or ask the command bar above like <em>"Add DBMS, OS, and Maths"</em>.</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary" id="emptyAddBtn" type="button">Add your first subject</button>
+          <button class="btn btn-ghost" id="emptyScheduleBtn" type="button">Upload Timetable</button>
+          <button class="btn btn-ghost" id="loadSampleBtn" type="button">Load sample semester</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Activity / Log Drawer Card -->
+    <section id="historySection" class="history-card hidden" aria-label="Attendance Log">
+      <div class="history-header">
+        <div>
+          <h3>Attendance Log</h3>
+          <p class="muted-text">Recent daily marks across subjects. Undo any entry if needed.</p>
+        </div>
+        <div class="history-controls">
+          <select id="historySubjectFilter" class="select-sm" aria-label="Filter log by subject">
+            <option value="all">All subjects</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
+        </div>
+      </div>
+      <ul id="historyList" class="history-list"></ul>
+    </section>
+  </div>
+
+  <!-- Add / Edit Subject Modal -->
+  <dialog id="subjectModal" class="modal">
+    <form method="dialog" class="modal-card" id="subjectForm">
+      <div class="modal-header">
+        <h2 id="subjectModalTitle">Add Subject</h2>
+        <button type="button" class="btn btn-icon btn-ghost modal-close" data-close="subjectModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="subjectIdInput" />
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>Subject Name *</span>
+            <input type="text" id="subjectNameInput" required maxlength="60" placeholder="e.g., Database Management" />
+          </label>
+          <label class="field">
+            <span>Short Code / Alias</span>
+            <input type="text" id="subjectCodeInput" maxlength="14" placeholder="e.g., DBMS" />
+          </label>
+        </div>
+
+        <div class="form-row three-col">
+          <label class="field">
+            <span>Attended</span>
+            <input type="number" id="subjectAttendedInput" min="0" value="0" required />
+          </label>
+          <label class="field">
+            <span>Total Held</span>
+            <input type="number" id="subjectTotalInput" min="0" value="0" required />
+          </label>
+          <label class="field">
+            <span>Target Aim (%)</span>
+            <input type="number" id="subjectTargetInput" min="1" max="100" placeholder="Default (75)" />
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Scheduled Days (for "Today" quick view)</span>
+          <div class="days-picker" id="daysPicker">
+            <button type="button" class="day-pill" data-day="1">Mon</button>
+            <button type="button" class="day-pill" data-day="2">Tue</button>
+            <button type="button" class="day-pill" data-day="3">Wed</button>
+            <button type="button" class="day-pill" data-day="4">Thu</button>
+            <button type="button" class="day-pill" data-day="5">Fri</button>
+            <button type="button" class="day-pill" data-day="6">Sat</button>
+            <button type="button" class="day-pill" data-day="0">Sun</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Accent Color</span>
+          <div class="color-picker" id="colorPicker">
+            <button type="button" class="color-dot selected" data-color="#2563EB" style="--dot:#2563EB" aria-label="Blue"></button>
+            <button type="button" class="color-dot" data-color="#059669" style="--dot:#059669" aria-label="Emerald"></button>
+            <button type="button" class="color-dot" data-color="#D97706" style="--dot:#D97706" aria-label="Amber"></button>
+            <button type="button" class="color-dot" data-color="#7C3AED" style="--dot:#7C3AED" aria-label="Violet"></button>
+            <button type="button" class="color-dot" data-color="#DB2777" style="--dot:#DB2777" aria-label="Rose"></button>
+            <button type="button" class="color-dot" data-color="#0D9488" style="--dot:#0D9488" aria-label="Teal"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer space-between">
+        <button type="button" class="btn btn-danger-ghost hidden" id="deleteSubjectBtn">Delete Subject</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close="subjectModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveSubjectBtn">Save Subject</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings & Alerts Modal -->
+  <dialog id="settingsModal" class="modal">
+    <form method="dialog" class="modal-card" id="settingsForm">
+      <div class="modal-header">
+        <h2>Aim, Alerts &amp; Gemini API</h2>
+        <button type="button" class="btn btn-icon btn-ghost modal-close" data-close="settingsModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="settings-group">
+          <h3>Attendance Aim &amp; 75% Alert</h3>
+          <div class="form-row two-col">
+            <label class="field">
+              <span>Global Attendance Aim (%)</span>
+              <input type="number" id="settingAimInput" min="50" max="100" value="75" required />
+            </label>
+            <label class="field">
+              <span>Critical Alert Threshold (%)</span>
+              <input type="number" id="settingAlertInput" min="50" max="100" value="75" required />
+            </label>
+          </div>
+          <label class="toggle-row">
+            <div>
+              <strong>Desktop Notifications</strong>
+              <p class="muted-text">Alert immediately if a subject drops to or below the threshold.</p>
+            </div>
+            <input type="checkbox" id="settingNotifyToggle" class="switch" />
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <h3>In-App Gemini API (Optional)</h3>
+          <p class="muted-text">
+            Your Jio SIM Gemini Pro plan activates the Gemini app/web consumer subscription.
+            To power the in-app command bar directly with Gemini models, you can paste a free API key from
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>,
+            or use the <strong>Gemini Pro Sync</strong> workflow with your Gemini app.
+          </p>
+          <div class="form-row two-col">
+            <label class="field">
+              <span>Gemini API Key (stored locally)</span>
+              <input type="password" id="settingGeminiKeyInput" placeholder="AIza..." autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Gemini Model</span>
+              <select id="settingGeminiModelInput">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Fast &amp; Free tier)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h3>Backup &amp; Data</h3>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="exportJsonBtn">Export JSON</button>
+            <label class="btn btn-ghost btn-sm file-btn">
+              Import JSON
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
+            </label>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="resetDataBtn">Reset All Data</button>
+          </div>
+          <p class="muted-text" id="storageModeNote">Storage: Local Browser + Disk Sync</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="settingsModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Jio Gemini Pro Bridge Modal -->
+  <dialog id="geminiModal" class="modal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2>Seamless Jio Gemini Pro Sync</h2>
+          <p class="muted-text">Use your Gemini Pro app (from Jio) to mark attendance or ask for bunk advice in one tap.</p>
+        </div>
+        <button type="button" class="btn btn-icon btn-ghost modal-close" data-close="geminiModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="bridge-steps">
+          <div class="bridge-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h3>Create an "Attendance Gem" in Gemini Pro</h3>
+              <p class="muted-text">
+                Open <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer">gemini.google.com</a> (or your Gemini mobile app), create a Gem (or start a pinned chat), and paste these instructions. It knows your current subjects and generates a clickable 1-tap update link!
+              </p>
+              <textarea id="gemPromptBox" class="code-box" rows="6" readonly></textarea>
+              <div class="step-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="copyGemPromptBtn">Copy Gem Instructions</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="copySnapshotBtn">Copy Current Attendance Summary</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bridge-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h3>Run Gemini's Command or Sync Block</h3>
+              <p class="muted-text">
+                Click the link Gemini generates, or paste Gemini's reply / command block below (e.g., <code>ATTENDLY: present DBMS, absent OS</code>) to apply it instantly.
+              </p>
+              <div class="paste-apply-row">
+                <input type="text" id="geminiPasteInput" class="command-input-plain" placeholder='Paste Gemini link or command like "Present in DBMS, absent in OS"' />
+                <button type="button" class="btn btn-primary btn-sm" id="applyGeminiPasteBtn">Apply</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="geminiModal">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Class Schedule / Timetable Modal -->
+  <dialog id="scheduleModal" class="modal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2>Class Schedule &amp; Post-Class Check-Ins</h2>
+          <p class="muted-text">Upload your timetable so Presence asks right after each class ends: Attended, Missed, or Cancelled.</p>
+        </div>
+        <button type="button" class="btn btn-icon btn-ghost modal-close" data-close="scheduleModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <label class="toggle-row">
+          <div>
+            <strong>Ask right after every scheduled class ends</strong>
+            <p class="muted-text">Shows an instant check-in card and sends a desktop notification at exact class end time.</p>
+          </div>
+          <input type="checkbox" id="postClassPromptToggle" class="switch" checked />
+        </label>
+
+        <div class="settings-group">
+          <div class="summary-top">
+            <h3>Upload or Paste Timetable</h3>
+            <button type="button" class="text-link" id="downloadCsvTemplateBtn">Download CSV template</button>
+          </div>
+          <div class="backup-actions">
+            <label class="btn btn-ghost btn-sm file-btn">
+              Upload CSV / JSON
+              <input type="file" id="scheduleFileInput" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden />
+            </label>
+            <label class="btn btn-ghost btn-sm file-btn" title="Requires Gemini API key in Settings, or use Copy Gemini Photo Prompt">
+              Upload Timetable Photo
+              <input type="file" id="scheduleImageInput" accept="image/*" hidden />
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyScheduleGeminiPromptBtn">Copy Photo Prompt for Jio Gemini Pro</button>
+          </div>
+
+          <textarea
+            id="schedulePasteInput"
+            class="code-box"
+            rows="4"
+            placeholder="Paste schedule lines (CSV or natural text), e.g.:&#10;Mon, DBMS, 09:00, 10:00&#10;Mon, OS, 10:15, 11:15&#10;Tue: Maths 11:30-12:30"
+          ></textarea>
+          <div class="step-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="importScheduleTextBtn">Import Schedule</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="testCheckinPromptBtn">Test Post-Class Prompt Now</button>
+          </div>
+          <p class="muted-text" id="scheduleImportFeedback"></p>
+        </div>
+
+        <div class="settings-group">
+          <h3>Add Single Class Slot</h3>
+          <form id="addSlotForm" class="slot-form">
+            <select id="slotDayInput" aria-label="Day of week">
+              <option value="1">Mon</option>
+              <option value="2">Tue</option>
+              <option value="3">Wed</option>
+              <option value="4">Thu</option>
+              <option value="5">Fri</option>
+              <option value="6">Sat</option>
+              <option value="0">Sun</option>
+            </select>
+            <input type="text" id="slotSubjectInput" list="slotSubjectSuggestions" placeholder="Subject (e.g. DBMS)" required />
+            <datalist id="slotSubjectSuggestions"></datalist>
+            <input type="time" id="slotStartInput" value="09:00" required aria-label="Start time" />
+            <input type="time" id="slotEndInput" value="10:00" required aria-label="End time" />
+            <button type="submit" class="btn btn-primary btn-sm">Add Slot</button>
+          </form>
+        </div>
+
+        <div class="settings-group">
+          <div class="summary-top">
+            <h3>Weekly Slots (<span id="scheduleSlotCount">0</span>)</h3>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="clearScheduleBtn">Clear Timetable</button>
+          </div>
+          <ul id="scheduleSlotsList" class="schedule-list"></ul>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="scheduleModal">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast / Undo Snackbar -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

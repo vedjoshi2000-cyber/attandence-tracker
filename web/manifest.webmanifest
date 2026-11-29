@@ -1,0 +1,17 @@
+{
+  "name": "Presence — Attendance Tracker",
+  "short_name": "Presence",
+  "description": "Minimal attendance tracker with 75% alerts, timetable check-ins, and Gemini sync.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#18181b",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

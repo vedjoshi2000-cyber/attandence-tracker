@@ -2,16 +2,20 @@ package com.presence.attendance
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.View
 import android.webkit.JavascriptInterface
-import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -19,7 +23,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import org.json.JSONArray
 
 class MainActivity : AppCompatActivity() {
@@ -60,13 +66,18 @@ class MainActivity : AppCompatActivity() {
 
         NotificationHelper.ensureChannels(this)
         requestAppPermissions()
+        applySystemBarsTheme(false)
 
         webView = WebView(this).apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
             settings.allowContentAccess = true
-            settings.mediaPlaybackRequiresUserGesture = false
+            settings.setSupportZoom(false)
+            settings.builtInZoomControls = false
+            settings.displayZoomControls = false
 
             addJavascriptInterface(AndroidBridge(this@MainActivity), "AndroidBridge")
 
@@ -95,10 +106,6 @@ class MainActivity : AppCompatActivity() {
                     }
                     fileChooserLauncher.launch(intent)
                     return true
-                }
-
-                override fun onPermissionRequest(request: PermissionRequest?) {
-                    request?.grant(request.resources)
                 }
             }
         }
@@ -135,6 +142,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applySystemBarsTheme(isDark: Boolean) {
+        val bgColor = Color.parseColor(if (isDark) "#09090B" else "#F7F6F2")
+        window.statusBarColor = bgColor
+        window.navigationBarColor = Color.parseColor(if (isDark) "#111114" else "#FFFFFF")
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !isDark
+        controller.isAppearanceLightNavigationBars = !isDark
+    }
+
     private fun applyQueuedNativeActionsInWebView() {
         val raw = ScheduleManager.consumePendingActions(this)
         val arr = try {
@@ -159,21 +175,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestAppPermissions() {
-        val needed = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            needed.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (needed.isNotEmpty()) {
-            permissionLauncher.launch(needed.toTypedArray())
+            permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
         }
     }
 
-    private class AndroidBridge(private val context: Context) {
+    private inner class AndroidBridge(private val context: Context) {
         @JavascriptInterface
         fun syncSchedule(payloadJson: String) {
             ScheduleManager.saveAndSchedule(context, payloadJson)
@@ -185,8 +194,61 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun showTestClassNotification(subjectId: String, subjectName: String, startTime: String, endTime: String) {
+            NotificationHelper.showPostClassNotification(
+                context,
+                "test_" + System.currentTimeMillis(),
+                subjectId,
+                subjectName,
+                startTime,
+                endTime
+            )
+        }
+
+        @JavascriptInterface
         fun consumePendingActions(): String {
             return ScheduleManager.consumePendingActions(context)
+        }
+
+        @JavascriptInterface
+        fun hapticTap() {
+            runOnUiThread {
+                webView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            }
+        }
+
+        @JavascriptInterface
+        fun setTheme(isDark: Boolean) {
+            runOnUiThread {
+                applySystemBarsTheme(isDark)
+            }
+        }
+
+        @JavascriptInterface
+        fun getPermissionStatus(): String {
+            val notifOk = NotificationManagerCompat.from(context).areNotificationsEnabled()
+            val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val exactOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmMgr.canScheduleExactAlarms() else true
+            return "{\"notifications\":$notifOk,\"exactAlarms\":$exactOk}"
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                }
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            }
+            startActivity(intent)
+        }
+
+        @JavascriptInterface
+        fun openExactAlarmSettings() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+            }
         }
     }
 }

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Presence</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="mobile-app">
+    <!-- Compact Native-Style Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-dot" aria-hidden="true"></div>
+        <div>
+          <div class="header-title-row">
+            <h1 id="headerTitle">Presence</h1>
+            <span id="liveClassBadge" class="live-pill hidden"></span>
+          </div>
+          <p id="headerSub" class="header-sub">Loading...</p>
+        </div>
+      </div>
+
+      <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Toggle theme">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="main-scroll">
+      <!-- TAB 1: HOME -->
+      <section id="viewHome" class="tab-view active">
+        <!-- 75% Alert Banner -->
+        <div id="alertBanner" class="alert-card hidden" role="alert"></div>
+
+        <!-- Post-Class Check-In Queue -->
+        <div id="checkinQueue" class="checkin-stack hidden" aria-live="polite"></div>
+
+        <!-- Hero Overall Card -->
+        <article class="hero-card">
+          <div class="hero-ring-wrap">
+            <svg class="hero-ring" viewBox="0 0 88 88" aria-hidden="true">
+              <circle class="ring-track" cx="44" cy="44" r="36" />
+              <circle class="ring-fill" id="overallRing" cx="44" cy="44" r="36" />
+            </svg>
+            <div class="hero-ring-center">
+              <span id="overallPct" class="tabular">0%</span>
+            </div>
+          </div>
+
+          <div class="hero-info">
+            <div class="hero-top-row">
+              <span class="eyebrow">Overall</span>
+              <span id="overallAimChip" class="aim-chip">Aim 75%</span>
+            </div>
+            <div id="overallCounts" class="hero-counts tabular">0 / 0 classes</div>
+            <p id="overallAdvice" class="hero-advice">Tap + to add your first subject.</p>
+          </div>
+        </article>
+
+        <!-- Segmented Filter + Quick Mark Today -->
+        <div class="home-controls">
+          <div class="segment-bar" role="tablist">
+            <button type="button" class="seg-btn active" data-filter="all">All <span id="countAll">0</span></button>
+            <button type="button" class="seg-btn" data-filter="today">Today <span id="countToday">0</span></button>
+            <button type="button" class="seg-btn" data-filter="risk">Alert <span id="countRisk">0</span></button>
+          </div>
+          <button type="button" class="text-action" id="markAllTodayBtn">Mark today ✓</button>
+        </div>
+
+        <!-- Subjects List -->
+        <div id="subjectsList" class="subjects-stack"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-box hidden">
+          <h3>No subjects added</h3>
+          <p>Add your college subjects to track attendance, get 75% alerts, and see safe bunk margins.</p>
+          <button type="button" class="btn-solid full" id="emptyAddBtn">+ Add Subject</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: TIMETABLE -->
+      <section id="viewTimetable" class="tab-view">
+        <div class="card">
+          <div class="card-row">
+            <div>
+              <h2 class="card-title">Post-Class Notifications</h2>
+              <p class="card-sub">Ask right when each class ends: Attended, Missed, or Cancelled.</p>
+            </div>
+            <input type="checkbox" id="postClassPromptToggle" class="switch" checked />
+          </div>
+          <div class="btn-row-split">
+            <button type="button" class="btn-outline" id="testNativeNotifBtn">Test Notification</button>
+            <button type="button" class="btn-solid" id="openAddSlotBtn">+ Add Class</button>
+          </div>
+        </div>
+
+        <!-- Day Selector Strip -->
+        <div class="day-strip" id="timetableDayStrip">
+          <button type="button" class="day-chip" data-day="1">Mon</button>
+          <button type="button" class="day-chip" data-day="2">Tue</button>
+          <button type="button" class="day-chip" data-day="3">Wed</button>
+          <button type="button" class="day-chip" data-day="4">Thu</button>
+          <button type="button" class="day-chip" data-day="5">Fri</button>
+          <button type="button" class="day-chip" data-day="6">Sat</button>
+          <button type="button" class="day-chip" data-day="0">Sun</button>
+        </div>
+
+        <!-- Selected Day Slots -->
+        <div id="dayScheduleList" class="schedule-stack"></div>
+
+        <!-- Quick Import CSV / Text -->
+        <div class="card">
+          <h2 class="card-title">Import Timetable</h2>
+          <p class="card-sub">Upload a CSV file or paste lines like <code>Mon, DBMS, 09:00, 10:00</code></p>
+          <textarea id="schedulePasteInput" class="mobile-textarea" rows="3" placeholder="Mon, DBMS, 09:00, 10:00&#10;Tue, OS, 10:15, 11:15"></textarea>
+          <div class="btn-row-split">
+            <label class="btn-outline file-label">
+              Upload CSV / JSON
+              <input type="file" id="scheduleFileInput" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden />
+            </label>
+            <button type="button" class="btn-solid" id="importScheduleTextBtn">Import Text</button>
+          </div>
+          <p id="scheduleImportFeedback" class="card-sub"></p>
+        </div>
+      </section>
+
+      <!-- TAB 3: INSIGHTS & SETTINGS -->
+      <section id="viewSettings" class="tab-view">
+        <!-- Aim & 75% Threshold -->
+        <div class="card">
+          <div class="card-row">
+            <div>
+              <h2 class="card-title">Attendance Aim</h2>
+              <p class="card-sub">Target percentage &amp; 75% alert threshold</p>
+            </div>
+            <span id="settingsAimVal" class="big-val tabular">75%</span>
+          </div>
+
+          <div class="preset-row">
+            <button type="button" class="preset-pill" data-aim="75">75%</button>
+            <button type="button" class="preset-pill" data-aim="80">80%</button>
+            <button type="button" class="preset-pill" data-aim="85">85%</button>
+            <button type="button" class="preset-pill" data-aim="90">90%</button>
+          </div>
+
+          <input type="range" id="aimSlider" class="mobile-slider" min="50" max="95" step="1" value="75" />
+
+          <label class="field-inline">
+            <span>Critical Alert Threshold (%)</span>
+            <input type="number" id="alertThresholdInput" min="50" max="95" value="75" />
+          </label>
+        </div>
+
+        <!-- Android Permission Status -->
+        <div class="card" id="androidPermCard">
+          <h2 class="card-title">Android Alerts &amp; Permissions</h2>
+          <p class="card-sub" id="permStatusText">Checking notification &amp; exact alarm status...</p>
+          <div class="btn-row-split">
+            <button type="button" class="btn-outline" id="openNotifSettingsBtn">Notification Settings</button>
+            <button type="button" class="btn-outline" id="openAlarmSettingsBtn">Exact Alarm Access</button>
+          </div>
+        </div>
+
+        <!-- Recent History -->
+        <div class="card">
+          <div class="card-row">
+            <div>
+              <h2 class="card-title">Recent Activity</h2>
+              <p class="card-sub">Tap Undo to revert any mark</p>
+            </div>
+            <button type="button" class="text-action" id="exportCsvBtn">Export CSV</button>
+          </div>
+          <ul id="historyList" class="history-stack"></ul>
+        </div>
+
+        <!-- Backup & Reset -->
+        <div class="card">
+          <h2 class="card-title">Backup &amp; Reset</h2>
+          <div class="btn-row-split">
+            <button type="button" class="btn-outline" id="exportJsonBtn">Export Backup</button>
+            <label class="btn-outline file-label">
+              Restore Backup
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
+            </label>
+          </div>
+          <button type="button" class="btn-danger full" id="resetDataBtn">Reset All Data</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Action Button -->
+    <button type="button" class="fab" id="fabAddBtn" aria-label="Add subject or class">+</button>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-item active" data-tab="home">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="timetable">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>Timetable</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="settings">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Bottom Sheet: Add / Edit Subject -->
+  <dialog id="subjectSheet" class="sheet">
+    <form method="dialog" id="subjectForm" class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="subjectSheetTitle">Add Subject</h2>
+        <button type="button" class="icon-btn" data-close="subjectSheet" aria-label="Close">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <input type="hidden" id="subjectIdInput" />
+
+        <label class="field">
+          <span>Subject Name *</span>
+          <input type="text" id="subjectNameInput" required maxlength="60" placeholder="e.g., Database Management" />
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Short Code</span>
+            <input type="text" id="subjectCodeInput" maxlength="12" placeholder="DBMS" />
+          </label>
+          <label class="field">
+            <span>Custom Aim (%)</span>
+            <input type="number" id="subjectTargetInput" min="1" max="100" placeholder="Default (75)" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Attended Classes</span>
+            <input type="number" id="subjectAttendedInput" min="0" value="0" required />
+          </label>
+          <label class="field">
+            <span>Total Held</span>
+            <input type="number" id="subjectTotalInput" min="0" value="0" required />
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Scheduled Days</span>
+          <div class="days-row" id="daysPicker">
+            <button type="button" class="day-pill" data-day="1">M</button>
+            <button type="button" class="day-pill" data-day="2">T</button>
+            <button type="button" class="day-pill" data-day="3">W</button>
+            <button type="button" class="day-pill" data-day="4">T</button>
+            <button type="button" class="day-pill" data-day="5">F</button>
+            <button type="button" class="day-pill" data-day="6">S</button>
+            <button type="button" class="day-pill" data-day="0">S</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Color</span>
+          <div class="color-row" id="colorPicker">
+            <button type="button" class="color-dot selected" data-color="#2563EB" style="--c:#2563EB"></button>
+            <button type="button" class="color-dot" data-color="#10B981" style="--c:#10B981"></button>
+            <button type="button" class="color-dot" data-color="#F59E0B" style="--c:#F59E0B"></button>
+            <button type="button" class="color-dot" data-color="#8B5CF6" style="--c:#8B5CF6"></button>
+            <button type="button" class="color-dot" data-color="#EC4899" style="--c:#EC4899"></button>
+            <button type="button" class="color-dot" data-color="#06B6D4" style="--c:#06B6D4"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button type="button" class="btn-danger hidden" id="deleteSubjectBtn">Delete</button>
+        <button type="submit" class="btn-solid flex-1">Save Subject</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Bottom Sheet: Add Class Slot -->
+  <dialog id="slotSheet" class="sheet">
+    <form method="dialog" id="addSlotForm" class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>Add Class Slot</h2>
+        <button type="button" class="icon-btn" data-close="slotSheet" aria-label="Close">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <label class="field">
+          <span>Day of Week</span>
+          <select id="slotDayInput">
+            <option value="1">Monday</option>
+            <option value="2">Tuesday</option>
+            <option value="3">Wednesday</option>
+            <option value="4">Thursday</option>
+            <option value="5">Friday</option>
+            <option value="6">Saturday</option>
+            <option value="0">Sunday</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Subject</span>
+          <input type="text" id="slotSubjectInput" list="slotSubjectSuggestions" placeholder="e.g., DBMS" required />
+          <datalist id="slotSubjectSuggestions"></datalist>
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Start Time</span>
+            <input type="time" id="slotStartInput" value="09:00" required />
+          </label>
+          <label class="field">
+            <span>End Time (Alert Time)</span>
+            <input type="time" id="slotEndInput" value="10:00" required />
+          </label>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button type="submit" class="btn-solid full">Add to Timetable</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Floating Mobile Snackbar -->
+  <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

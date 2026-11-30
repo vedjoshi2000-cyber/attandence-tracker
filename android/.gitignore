@@ -13,6 +13,3 @@ local.properties
 *.iml
 .idea/
 .cxx/
-
-# Synced automatically from ../web by Gradle syncWebAssets
-app/src/main/assets/www/
